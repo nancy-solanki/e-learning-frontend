@@ -1,0 +1,4 @@
+#!/bin/sh
+yarn format:check
+yarn lint
+yarn type-check

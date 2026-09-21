@@ -1,3 +1,39 @@
+import { GoogleOAuthProvider } from '@react-oauth/google';
+import type { ReactNode } from 'react';
+import SignInPage from './pages/auth/SignInPage';
+import SignUpPage from './pages/auth/SignUpPage';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import { ActivateAccountPage, ResetPasswordPage } from './pages/auth/TokenActionPage';
+import HomePage from './pages/HomePage';
+import ProfilePage from './pages/ProfilePage';
+import { isAuthenticated, privateRoute } from './routes/middleware';
+
+function tokenRoute(pathname: string, prefix: string) {
+  const parts = pathname.split('/').filter(Boolean);
+  return parts[0] === prefix && parts.length >= 3 ? { uid: parts[1], token: parts[2] } : null;
+}
+
 export default function App() {
-  return <div>Hello World!</div>;
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  const authenticated = isAuthenticated();
+
+  let page: ReactNode;
+  if (pathname === '/profile') page = authenticated ? <ProfilePage /> : <SignInPage />;
+  else if (privateRoute(pathname)) page = <HomePage />;
+  else if (pathname === '/auth/sign-in') page = authenticated ? <HomePage /> : <SignInPage />;
+  else if (pathname === '/auth/sign-up' || pathname === '/signup') page = <SignUpPage />;
+  else if (pathname === '/auth/forgot-password' || pathname === '/forgot-password')
+    page = <ForgotPasswordPage />;
+  else {
+    const reset = tokenRoute(pathname, 'reset-password');
+    const activation = tokenRoute(pathname, 'activate-account');
+    if (reset) page = <ResetPasswordPage {...reset} />;
+    else if (activation) page = <ActivateAccountPage {...activation} />;
+    else page = authenticated ? <HomePage /> : <SignInPage />;
+  }
+  return (
+    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''}>
+      {page}
+    </GoogleOAuthProvider>
+  );
 }

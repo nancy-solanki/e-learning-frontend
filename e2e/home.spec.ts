@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Home Page', () => {
-  test('should load the home page successfully', async ({ page }) => {
+  test('should protect the home page when unauthenticated', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('Hello World!')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'E-learning platform' })).not.toBeVisible();
   });
 });

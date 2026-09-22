@@ -19,7 +19,7 @@ export default function App() {
 
   let page: ReactNode;
   if (pathname === '/profile') page = authenticated ? <ProfilePage /> : <SignInPage />;
-  else if (privateRoute(pathname)) page = <HomePage />;
+  else if (privateRoute(pathname)) page = authenticated ? <HomePage /> : <SignInPage />;
   else if (pathname === '/auth/sign-in') page = authenticated ? <HomePage /> : <SignInPage />;
   else if (pathname === '/auth/sign-up' || pathname === '/signup') page = <SignUpPage />;
   else if (pathname === '/auth/forgot-password' || pathname === '/forgot-password')

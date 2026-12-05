@@ -33,16 +33,17 @@ export function clearAuthSession() {
   publish({ authenticated: false, loading: false });
 }
 
-export function useAuthSession() {
+export function useAuthSession(enabled = true) {
   const [state, setState] = useState(session);
 
   useEffect(() => {
+    if (!enabled) return;
     subscribers.add(setState);
     void loadAuthSession();
     return () => {
       subscribers.delete(setState);
     };
-  }, []);
+  }, [enabled]);
 
   return state;
 }

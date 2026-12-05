@@ -16,7 +16,29 @@ function tokenRoute(pathname: string, prefix: string) {
 
 export default function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-  const { authenticated, loading } = useAuthSession();
+  const reset = tokenRoute(pathname, 'reset-password');
+  const activation = tokenRoute(pathname, 'activate-account');
+  const publicPage =
+    pathname === '/auth/sign-in' ? (
+      <SignInPage />
+    ) : pathname === '/auth/sign-up' || pathname === '/signup' ? (
+      <SignUpPage />
+    ) : pathname === '/auth/forgot-password' || pathname === '/forgot-password' ? (
+      <ForgotPasswordPage />
+    ) : reset ? (
+      <ResetPasswordPage {...reset} />
+    ) : activation ? (
+      <ActivateAccountPage {...activation} />
+    ) : null;
+  const { authenticated, loading } = useAuthSession(publicPage === null);
+
+  if (publicPage) {
+    return (
+      <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''}>
+        {publicPage}
+      </GoogleOAuthProvider>
+    );
+  }
 
   if (loading) {
     return (
@@ -29,17 +51,7 @@ export default function App() {
   let page: ReactNode;
   if (pathname === '/profile') page = authenticated ? <ProfilePage /> : <SignInPage />;
   else if (privateRoute(pathname)) page = authenticated ? <HomePage /> : <SignInPage />;
-  else if (pathname === '/auth/sign-in') page = authenticated ? <HomePage /> : <SignInPage />;
-  else if (pathname === '/auth/sign-up' || pathname === '/signup') page = <SignUpPage />;
-  else if (pathname === '/auth/forgot-password' || pathname === '/forgot-password')
-    page = <ForgotPasswordPage />;
-  else {
-    const reset = tokenRoute(pathname, 'reset-password');
-    const activation = tokenRoute(pathname, 'activate-account');
-    if (reset) page = <ResetPasswordPage {...reset} />;
-    else if (activation) page = <ActivateAccountPage {...activation} />;
-    else page = authenticated ? <HomePage /> : <SignInPage />;
-  }
+  else page = authenticated ? <HomePage /> : <SignInPage />;
   return (
     <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''}>
       {page}

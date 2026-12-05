@@ -9,8 +9,12 @@ export const apiClient = axios.create({
 
 // Remove credentials left by the previous localStorage-based auth flow.
 if (typeof window !== 'undefined') {
-  window.localStorage.removeItem('learninfy_access_token');
-  window.localStorage.removeItem('learninfy_refresh_token');
+  try {
+    window.localStorage?.removeItem('learninfy_access_token');
+    window.localStorage?.removeItem('learninfy_refresh_token');
+  } catch {
+    // Storage can be unavailable in restricted browser contexts and test environments.
+  }
 }
 
 type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean };

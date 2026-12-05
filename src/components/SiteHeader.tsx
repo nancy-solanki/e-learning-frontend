@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { apiClient } from '../lib/api';
+import { apiClient, resetCsrfTokenCache } from '../lib/api';
 import ENDPOINTS from '../config/endpoints';
 import { useCategories } from '../features/home/data/categories';
 import { clearAuthSession, useAuthSession } from '../features/auth/useAuthSession';
+import Brand from './Brand';
 
 function SearchIcon() {
   return (
@@ -29,6 +30,7 @@ export default function SiteHeader() {
     try {
       await apiClient.post(ENDPOINTS.AUTH.SIGN_OUT);
     } finally {
+      resetCsrfTokenCache();
       clearAuthSession();
       window.location.assign('/auth/sign-in');
     }
@@ -37,27 +39,12 @@ export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-5 px-5 sm:px-8 lg:px-10">
-        <a
-          href="/"
-          className="flex shrink-0 items-center gap-2.5 text-slate-900"
-          aria-label="LEarnify home"
+        <Brand />
+        <div
+          className="relative hidden shrink-0 md:block"
+          onMouseEnter={() => setCategoriesOpen(true)}
+          onMouseLeave={() => setCategoriesOpen(false)}
         >
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-violet-100 text-violet-700">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              className="h-5 w-5"
-            >
-              <path d="m2 9 10-5 10 5-10 5L2 9Z" />
-              <path d="M6 11v5c3.5 3 8.5 3 12 0v-5M22 9v6" />
-            </svg>
-          </span>
-          <span className="text-xl font-extrabold tracking-tight">LEarnify</span>
-        </a>
-        <div className="relative hidden shrink-0 md:block">
           <button
             type="button"
             aria-expanded={categoriesOpen}
@@ -68,27 +55,37 @@ export default function SiteHeader() {
                 setCategoriesOpen(false);
               }
             }}
-            className="flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-violet-700"
+            className="flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-slate-700 transition hover:bg-violet-50 hover:text-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-300"
           >
             Categories <span aria-hidden="true">⌄</span>
           </button>
           {categoriesOpen && (
-            <div className="absolute left-0 top-full z-50 mt-3 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-xl">
+            <div className="absolute left-0 top-full z-50 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 text-slate-800 shadow-xl ring-1 ring-black/5">
+              <p className="px-4 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Browse categories
+              </p>
               {categoriesLoading && (
                 <p className="px-4 py-3 text-sm text-slate-500">Loading categories…</p>
               )}
               {!categoriesLoading && categories.length === 0 && (
-                <p className="px-4 py-3 text-sm text-slate-500">No categories available</p>
+                <p className="px-4 py-3 text-sm text-slate-600">No categories available</p>
               )}
-              {categories.map((category) => (
-                <a
-                  key={category.id}
-                  href={`/category/${category.slug}`}
-                  className="block px-4 py-2.5 text-sm text-slate-700 hover:bg-violet-50 hover:text-violet-700"
-                >
-                  {category.name}
-                </a>
-              ))}
+              <div className="max-h-80 overflow-y-auto">
+                {categories.map((category) => (
+                  <a
+                    key={category.id}
+                    href={`/category/${category.slug}`}
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-violet-50 hover:text-violet-700 focus:bg-violet-50 focus:outline-none"
+                  >
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-xs font-bold text-violet-700">
+                      {(category.name || category.slug || 'C').slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {category.name || category.slug || 'Category'}
+                    </span>
+                  </a>
+                ))}
+              </div>
             </div>
           )}
         </div>

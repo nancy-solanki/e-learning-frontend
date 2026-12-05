@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import ENDPOINTS from '../../config/endpoints';
 import { loginSchema, type LoginFormValues } from '../../features/auth/auth.schema';
-import { apiClient, getApiErrorMessage } from '../../lib/api';
+import { apiClient, getApiErrorMessage, resetCsrfTokenCache } from '../../lib/api';
 
 type AppleSignInResponse = {
   authorization?: {
@@ -105,6 +105,7 @@ export default function SignInPage() {
     setSubmitMessage('');
     try {
       await apiClient.post(ENDPOINTS.AUTH.SIGN_IN, values);
+      resetCsrfTokenCache();
       window.location.assign('/');
     } catch (error) {
       setSubmitMessage(getApiErrorMessage(error, 'Unable to sign in right now. Please try again.'));
@@ -126,6 +127,7 @@ export default function SignInPage() {
             : import.meta.env.VITE_APPLE_CLIENT_ID,
         ...credentials,
       });
+      resetCsrfTokenCache();
       window.location.assign('/');
     } catch (error) {
       setSubmitMessage(

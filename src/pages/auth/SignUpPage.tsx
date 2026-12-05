@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { AuthShell } from '../../components/AuthShell';
 import ENDPOINTS from '../../config/endpoints';
 import { signupSchema, type SignupFormValues } from '../../features/auth/auth.schema';
-import { apiClient, getApiErrorMessage } from '../../lib/api';
+import { apiClient, getApiErrorMessage, resetCsrfTokenCache } from '../../lib/api';
 import { useState } from 'react';
 
 type SocialProvider = 'google' | 'apple';
@@ -110,6 +110,7 @@ export default function SignUpPage() {
             : import.meta.env.VITE_APPLE_CLIENT_ID,
         ...credentials,
       });
+      resetCsrfTokenCache();
       window.location.assign('/');
     } catch (error) {
       setMessageIsError(true);

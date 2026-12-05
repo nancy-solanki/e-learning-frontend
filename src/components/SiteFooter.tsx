@@ -1,4 +1,5 @@
 import { useCategories } from '../features/home/data/categories';
+import Brand from './Brand';
 
 function FooterColumn({ title, links }: { title: string; links: string[] }) {
   return (
@@ -25,22 +26,7 @@ export default function SiteFooter() {
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div className="max-w-sm">
-            <a href="/" className="inline-flex items-center gap-2.5 text-white">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-violet-600 text-violet-100">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  className="h-5 w-5"
-                >
-                  <path d="m2 9 10-5 10 5-10 5L2 9Z" />
-                  <path d="M6 11v5c3.5 3 8.5 3 12 0v-5" />
-                </svg>
-              </span>
-              <span className="text-xl font-extrabold tracking-tight">LEarnify</span>
-            </a>
+            <Brand tone="dark" />
             <p className="mt-4 text-sm leading-6 text-slate-400">
               Make room for what’s next. Learn practical skills from people who know their craft.
             </p>

@@ -4,6 +4,7 @@ import { apiClient } from '../../lib/api';
 
 type Session = { authenticated: boolean; loading: boolean };
 let session: Session = { authenticated: false, loading: true };
+let sessionLoaded = false;
 let sessionRequest: Promise<void> | null = null;
 const subscribers = new Set<(value: Session) => void>();
 
@@ -13,6 +14,7 @@ function publish(value: Session) {
 }
 
 export function loadAuthSession(force = false) {
+  if (sessionLoaded && !force) return Promise.resolve();
   if (sessionRequest && !force) return sessionRequest;
   publish({ ...session, loading: true });
   sessionRequest = apiClient
@@ -20,12 +22,14 @@ export function loadAuthSession(force = false) {
     .then(() => publish({ authenticated: true, loading: false }))
     .catch(() => publish({ authenticated: false, loading: false }))
     .finally(() => {
+      sessionLoaded = true;
       sessionRequest = null;
     });
   return sessionRequest;
 }
 
 export function clearAuthSession() {
+  sessionLoaded = true;
   publish({ authenticated: false, loading: false });
 }
 

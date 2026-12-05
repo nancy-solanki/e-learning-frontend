@@ -8,6 +8,7 @@ export const ENDPOINTS = {
     MODIFY_USER_STATUS: (id: string | number) => `/api/v1/users/${id}/modify_user_status/`,
   },
   AUTH: {
+    CSRF: '/api/v1/auth/csrf/',
     SIGN_IN: '/api/v1/auth/sign-in/',
     SIGN_UP: '/api/v1/auth/sign-up/',
     GOOGLE: '/api/v1/auth/google/',

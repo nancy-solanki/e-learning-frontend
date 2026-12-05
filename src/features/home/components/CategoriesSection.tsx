@@ -1,6 +1,8 @@
-import Icon from '../../../components/ui/Icon';
+import { useRef } from 'react';
+import CarouselControls from '../../../components/ui/CarouselControls';
 import SectionHeading from './SectionHeading';
 import { useCategories } from '../data/categories';
+import CategoryCard from './CategoryCard';
 
 const categoryArt = [
   { icon: '⌘', color: 'from-indigo-600 to-blue-500', image: 'photo-1518770660439-4636190af475' },
@@ -13,15 +15,31 @@ const categoryArt = [
 
 export default function CategoriesSection() {
   const { categories, loading, error } = useCategories();
+  const sliderRef = useRef<HTMLDivElement>(null);
+
+  const scrollCategories = (direction: -1 | 1) => {
+    sliderRef.current?.scrollBy({ left: direction * 440, behavior: 'smooth' });
+  };
 
   return (
     <section id="categories" className="bg-slate-50 py-14 sm:py-20">
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-        <SectionHeading
-          eyebrow="Find your direction"
-          title="Explore top categories"
-          detail="Start with a subject you love. Find a course that takes you further."
-        />
+        <div className="flex items-end justify-between gap-4">
+          <SectionHeading
+            eyebrow="Find your direction"
+            title="Explore top categories"
+            detail="Start with a subject you love. Find a course that takes you further."
+          />
+          {categories.length > 1 && (
+            <CarouselControls
+              previousLabel="Previous categories"
+              nextLabel="Next categories"
+              onPrevious={() => scrollCategories(-1)}
+              onNext={() => scrollCategories(1)}
+              className="mb-8"
+            />
+          )}
+        </div>
         {loading && (
           <p className="text-sm text-slate-500" role="status">
             Loading categories…
@@ -35,40 +53,21 @@ export default function CategoriesSection() {
         {!loading && !error && categories.length === 0 && (
           <p className="text-sm text-slate-500">No categories are available yet.</p>
         )}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div
+          ref={sliderRef}
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          aria-label="Course categories"
+        >
           {categories.map((category, index) => {
             const art = categoryArt[index % categoryArt.length];
-            const image = category.image || art.image;
             return (
-              <a
+              <CategoryCard
                 key={category.id}
-                href={`/category/${category.slug}`}
-                className="group relative isolate flex min-h-52 flex-col justify-end overflow-hidden rounded-2xl p-4 text-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
-              >
-                <img
-                  src={
-                    image.startsWith('http')
-                      ? image
-                      : `https://images.unsplash.com/${image}?auto=format&fit=crop&w=500&q=70`
-                  }
-                  alt=""
-                  loading="lazy"
-                  className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-110"
-                />
-                <div
-                  className={`absolute inset-0 -z-10 bg-gradient-to-t ${art.color} opacity-85 transition group-hover:opacity-95`}
-                />
-                <span className="mb-auto grid h-10 w-10 place-items-center rounded-xl border border-white/30 bg-white/15 text-2xl font-medium backdrop-blur">
-                  {art.icon}
-                </span>
-                <h3 className="mt-5 text-base font-bold">{category.name}</h3>
-                {category.description && (
-                  <p className="mt-1 text-xs leading-5 text-white/85">{category.description}</p>
-                )}
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold">
-                  Explore <Icon name="arrow" className="h-3.5 w-3.5" />
-                </span>
-              </a>
+                category={category}
+                icon={art.icon}
+                color={art.color}
+                fallbackImage={art.image}
+              />
             );
           })}
         </div>

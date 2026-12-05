@@ -15,12 +15,69 @@ if (typeof window !== 'undefined') {
 
 type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 let refreshPromise: Promise<boolean> | null = null;
+let csrfPromise: Promise<string> | null = null;
+let cachedCsrfToken: string | null = null;
+
+function readCsrfCookie() {
+  if (typeof document === 'undefined') return null;
+  const cookie = document.cookie.split('; ').find((part) => part.startsWith('csrftoken='));
+  return cookie ? decodeURIComponent(cookie.slice('csrftoken='.length)) : null;
+}
+
+function writeCsrfCookie(token: string) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const apiUrl = new URL(apiClient.defaults.baseURL ?? window.location.origin);
+  if (apiUrl.hostname !== window.location.hostname || readCsrfCookie()) return;
+
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `csrftoken=${encodeURIComponent(token)}; Path=/; SameSite=Lax${secure}`;
+}
+
+async function getCsrfToken(): Promise<string> {
+  if (cachedCsrfToken) return cachedCsrfToken;
+  const currentToken = readCsrfCookie();
+  if (currentToken) {
+    cachedCsrfToken = currentToken;
+    return currentToken;
+  }
+  csrfPromise ??= axios
+    .get(`${apiClient.defaults.baseURL}${ENDPOINTS.AUTH.CSRF}`, { withCredentials: true })
+    .then(({ data }) => {
+      const token = data?.csrfToken;
+      if (typeof token !== 'string' || !token.trim()) {
+        throw new Error('CSRF endpoint returned an invalid csrfToken.');
+      }
+      cachedCsrfToken = token;
+      writeCsrfCookie(token);
+      return token;
+    })
+    .finally(() => {
+      csrfPromise = null;
+    });
+  return csrfPromise;
+}
+
+export function resetCsrfTokenCache() {
+  cachedCsrfToken = null;
+}
+
+apiClient.interceptors.request.use(async (config) => {
+  if (!['get', 'head', 'options'].includes((config.method ?? 'get').toLowerCase())) {
+    const token = await getCsrfToken();
+    config.headers['X-CSRFToken'] = token;
+  }
+  return config;
+});
 
 async function refreshSession() {
   try {
+    const csrfToken = await getCsrfToken();
     await axios.post(`${apiClient.defaults.baseURL}${ENDPOINTS.AUTH.REFRESH}`, undefined, {
       withCredentials: true,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}),
+      },
     });
     return true;
   } catch {

@@ -1,6 +1,11 @@
 #!/bin/sh
 set -e
 
-./node_modules/.bin/prettier --check .
-./node_modules/.bin/eslint .
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ -n "$staged_files" ]; then
+  printf '%s\n' "$staged_files" | grep -E '\.(js|jsx|ts|tsx|json|css|md|html|ya?ml)$' | xargs -r ./node_modules/.bin/prettier --check
+  printf '%s\n' "$staged_files" | grep -E '\.(js|jsx|ts|tsx)$' | xargs -r ./node_modules/.bin/eslint
+fi
+
 ./node_modules/.bin/tsc --noEmit

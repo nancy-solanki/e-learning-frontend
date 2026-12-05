@@ -1,4 +1,4 @@
-const categories = ['Development', 'Design', 'Business', 'Data science', 'Photography', 'Music'];
+import { useCategories } from '../features/home/data/categories';
 
 function FooterColumn({ title, links }: { title: string; links: string[] }) {
   return (
@@ -18,6 +18,8 @@ function FooterColumn({ title, links }: { title: string; links: string[] }) {
 }
 
 export default function SiteFooter() {
+  const { categories } = useCategories();
+
   return (
     <footer className="bg-[#17191f] text-slate-300">
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
@@ -55,7 +57,7 @@ export default function SiteFooter() {
               ))}
             </div>
           </div>
-          <FooterColumn title="Explore" links={categories} />
+          <FooterColumn title="Explore" links={categories.map((category) => category.name)} />
           <FooterColumn
             title="LEarnify"
             links={['About us', 'Careers', 'Become an instructor', 'Blog']}

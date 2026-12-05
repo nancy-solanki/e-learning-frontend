@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { AuthShell } from '../../components/AuthShell';
 import ENDPOINTS from '../../config/endpoints';
 import { signupSchema, type SignupFormValues } from '../../features/auth/auth.schema';
-import { apiClient, getApiErrorMessage, storeTokens } from '../../lib/api';
+import { apiClient, getApiErrorMessage } from '../../lib/api';
 import { useState } from 'react';
 
 type SocialProvider = 'google' | 'apple';
@@ -103,17 +103,13 @@ export default function SignUpPage() {
     setMessageIsError(false);
     setSocialLoading(provider);
     try {
-      const response = await apiClient.post<{ access: string; refresh: string }>(
-        provider === 'google' ? ENDPOINTS.AUTH.GOOGLE : ENDPOINTS.AUTH.APPLE,
-        {
-          client_id:
-            provider === 'google'
-              ? import.meta.env.VITE_GOOGLE_CLIENT_ID
-              : import.meta.env.VITE_APPLE_CLIENT_ID,
-          ...credentials,
-        }
-      );
-      storeTokens(response.data);
+      await apiClient.post(provider === 'google' ? ENDPOINTS.AUTH.GOOGLE : ENDPOINTS.AUTH.APPLE, {
+        client_id:
+          provider === 'google'
+            ? import.meta.env.VITE_GOOGLE_CLIENT_ID
+            : import.meta.env.VITE_APPLE_CLIENT_ID,
+        ...credentials,
+      });
       window.location.assign('/');
     } catch (error) {
       setMessageIsError(true);

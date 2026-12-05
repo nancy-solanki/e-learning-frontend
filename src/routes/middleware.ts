@@ -1,8 +1,3 @@
-import { ACCESS_TOKEN_KEY } from '../lib/api';
-
-export const isAuthenticated = () =>
-  typeof localStorage !== 'undefined' && Boolean(localStorage.getItem(ACCESS_TOKEN_KEY));
-
 export function publicRoute(pathname: string) {
   return (
     pathname.startsWith('/auth/') ||

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import ENDPOINTS from '../../config/endpoints';
 import { loginSchema, type LoginFormValues } from '../../features/auth/auth.schema';
-import { apiClient, getApiErrorMessage, storeTokens } from '../../lib/api';
+import { apiClient, getApiErrorMessage } from '../../lib/api';
 
 type AppleSignInResponse = {
   authorization?: {
@@ -104,11 +104,7 @@ export default function SignInPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setSubmitMessage('');
     try {
-      const response = await apiClient.post<{ access: string; refresh: string }>(
-        ENDPOINTS.AUTH.SIGN_IN,
-        values
-      );
-      storeTokens(response.data);
+      await apiClient.post(ENDPOINTS.AUTH.SIGN_IN, values);
       window.location.assign('/');
     } catch (error) {
       setSubmitMessage(getApiErrorMessage(error, 'Unable to sign in right now. Please try again.'));
@@ -123,17 +119,13 @@ export default function SignInPage() {
     setSubmitMessage('');
     setSocialLoading(provider);
     try {
-      const response = await apiClient.post<{ access: string; refresh: string }>(
-        provider === 'google' ? ENDPOINTS.AUTH.GOOGLE : ENDPOINTS.AUTH.APPLE,
-        {
-          client_id:
-            provider === 'google'
-              ? import.meta.env.VITE_GOOGLE_CLIENT_ID
-              : import.meta.env.VITE_APPLE_CLIENT_ID,
-          ...credentials,
-        }
-      );
-      storeTokens(response.data);
+      await apiClient.post(provider === 'google' ? ENDPOINTS.AUTH.GOOGLE : ENDPOINTS.AUTH.APPLE, {
+        client_id:
+          provider === 'google'
+            ? import.meta.env.VITE_GOOGLE_CLIENT_ID
+            : import.meta.env.VITE_APPLE_CLIENT_ID,
+        ...credentials,
+      });
       window.location.assign('/');
     } catch (error) {
       setSubmitMessage(

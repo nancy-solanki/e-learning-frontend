@@ -1,0 +1,44 @@
+import { useEffect, useState } from 'react';
+import ENDPOINTS from '../../config/endpoints';
+import { apiClient } from '../../lib/api';
+
+type Session = { authenticated: boolean; loading: boolean };
+let session: Session = { authenticated: false, loading: true };
+let sessionRequest: Promise<void> | null = null;
+const subscribers = new Set<(value: Session) => void>();
+
+function publish(value: Session) {
+  session = value;
+  subscribers.forEach((subscriber) => subscriber(value));
+}
+
+export function loadAuthSession(force = false) {
+  if (sessionRequest && !force) return sessionRequest;
+  publish({ ...session, loading: true });
+  sessionRequest = apiClient
+    .get(ENDPOINTS.USER.ME)
+    .then(() => publish({ authenticated: true, loading: false }))
+    .catch(() => publish({ authenticated: false, loading: false }))
+    .finally(() => {
+      sessionRequest = null;
+    });
+  return sessionRequest;
+}
+
+export function clearAuthSession() {
+  publish({ authenticated: false, loading: false });
+}
+
+export function useAuthSession() {
+  const [state, setState] = useState(session);
+
+  useEffect(() => {
+    subscribers.add(setState);
+    void loadAuthSession();
+    return () => {
+      subscribers.delete(setState);
+    };
+  }, []);
+
+  return state;
+}

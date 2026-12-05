@@ -6,7 +6,8 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import { ActivateAccountPage, ResetPasswordPage } from './pages/auth/TokenActionPage';
 import HomePage from './pages/HomePage';
 import ProfilePage from './pages/ProfilePage';
-import { isAuthenticated, privateRoute } from './routes/middleware';
+import { privateRoute } from './routes/middleware';
+import { useAuthSession } from './features/auth/useAuthSession';
 
 function tokenRoute(pathname: string, prefix: string) {
   const parts = pathname.split('/').filter(Boolean);
@@ -15,7 +16,15 @@ function tokenRoute(pathname: string, prefix: string) {
 
 export default function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-  const authenticated = isAuthenticated();
+  const { authenticated, loading } = useAuthSession();
+
+  if (loading) {
+    return (
+      <main className="grid min-h-screen place-items-center text-sm text-slate-500">
+        Loading your session…
+      </main>
+    );
+  }
 
   let page: ReactNode;
   if (pathname === '/profile') page = authenticated ? <ProfilePage /> : <SignInPage />;

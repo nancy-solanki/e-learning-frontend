@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { clearTokens, apiClient } from '../lib/api';
+import { apiClient } from '../lib/api';
 import ENDPOINTS from '../config/endpoints';
-import { isAuthenticated } from '../routes/middleware';
+import { useCategories } from '../features/home/data/categories';
+import { clearAuthSession, useAuthSession } from '../features/auth/useAuthSession';
 
 function SearchIcon() {
   return (
@@ -20,14 +21,15 @@ function SearchIcon() {
 }
 
 export default function SiteHeader() {
-  const authenticated = isAuthenticated();
+  const { authenticated } = useAuthSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const { categories, loading: categoriesLoading } = useCategories();
   const signOut = async () => {
-    const refresh = localStorage.getItem('learninfy_refresh_token');
     try {
-      if (refresh) await apiClient.post(ENDPOINTS.AUTH.SIGN_OUT, { refresh_token: refresh });
+      await apiClient.post(ENDPOINTS.AUTH.SIGN_OUT);
     } finally {
-      clearTokens();
+      clearAuthSession();
       window.location.assign('/auth/sign-in');
     }
   };
@@ -55,12 +57,41 @@ export default function SiteHeader() {
           </span>
           <span className="text-xl font-extrabold tracking-tight">LEarnify</span>
         </a>
-        <a
-          href="#categories"
-          className="hidden shrink-0 items-center gap-1 text-sm font-medium text-slate-600 hover:text-violet-700 md:flex"
-        >
-          Categories <span aria-hidden="true">⌄</span>
-        </a>
+        <div className="relative hidden shrink-0 md:block">
+          <button
+            type="button"
+            aria-expanded={categoriesOpen}
+            aria-haspopup="true"
+            onClick={() => setCategoriesOpen((open) => !open)}
+            onBlur={(event) => {
+              if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) {
+                setCategoriesOpen(false);
+              }
+            }}
+            className="flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-violet-700"
+          >
+            Categories <span aria-hidden="true">⌄</span>
+          </button>
+          {categoriesOpen && (
+            <div className="absolute left-0 top-full z-50 mt-3 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-xl">
+              {categoriesLoading && (
+                <p className="px-4 py-3 text-sm text-slate-500">Loading categories…</p>
+              )}
+              {!categoriesLoading && categories.length === 0 && (
+                <p className="px-4 py-3 text-sm text-slate-500">No categories available</p>
+              )}
+              {categories.map((category) => (
+                <a
+                  key={category.id}
+                  href={`/category/${category.slug}`}
+                  className="block px-4 py-2.5 text-sm text-slate-700 hover:bg-violet-50 hover:text-violet-700"
+                >
+                  {category.name}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
         <form
           action="#courses"
           className="hidden min-w-32 flex-1 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 text-slate-400 transition focus-within:border-violet-400 focus-within:bg-white md:flex"
@@ -151,6 +182,15 @@ export default function SiteHeader() {
             <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="#categories">
               Categories
             </a>
+            {categories.map((category) => (
+              <a
+                key={category.id}
+                className="rounded-lg px-6 py-2 text-slate-500 hover:bg-slate-50 hover:text-violet-700"
+                href={`/category/${category.slug}`}
+              >
+                {category.name}
+              </a>
+            ))}
             <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="#teach">
               Teach on LEarnify
             </a>

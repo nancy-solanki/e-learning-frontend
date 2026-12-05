@@ -1,57 +1,54 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import ENDPOINTS from '../config/endpoints';
 
-export const ACCESS_TOKEN_KEY = 'learninfy_access_token';
-export const REFRESH_TOKEN_KEY = 'learninfy_refresh_token';
-
 export const apiClient = axios.create({
   baseURL: (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/api\/v1\/?$/, ''),
   headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
 });
 
-let refreshPromise: Promise<string | null> | null = null;
+// Remove credentials left by the previous localStorage-based auth flow.
+if (typeof window !== 'undefined') {
+  window.localStorage.removeItem('learninfy_access_token');
+  window.localStorage.removeItem('learninfy_refresh_token');
+}
 
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
+let refreshPromise: Promise<boolean> | null = null;
 
-const refreshAccessToken = async () => {
-  const refresh = localStorage.getItem(REFRESH_TOKEN_KEY);
-  if (!refresh) return null;
-  const response = await axios.post<{ access: string; refresh?: string }>(
-    `${apiClient.defaults.baseURL}${ENDPOINTS.AUTH.REFRESH}`,
-    { refresh }
-  );
-  localStorage.setItem(ACCESS_TOKEN_KEY, response.data.access);
-  if (response.data.refresh) localStorage.setItem(REFRESH_TOKEN_KEY, response.data.refresh);
-  return response.data.access;
-};
+async function refreshSession() {
+  try {
+    await axios.post(`${apiClient.defaults.baseURL}${ENDPOINTS.AUTH.REFRESH}`, undefined, {
+      withCredentials: true,
+      headers: { 'Content-Type': 'application/json' },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const request = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const request = error.config as RetryableRequest | undefined;
     if (
       error.response?.status !== 401 ||
       !request ||
       request._retry ||
-      request.url?.includes(ENDPOINTS.AUTH.REFRESH)
+      request.url?.includes(ENDPOINTS.AUTH.REFRESH) ||
+      request.url?.includes(ENDPOINTS.AUTH.SIGN_IN) ||
+      request.url?.includes(ENDPOINTS.AUTH.SIGN_UP)
     ) {
       return Promise.reject(error);
     }
+
     request._retry = true;
-    refreshPromise ??= refreshAccessToken().finally(() => {
+    refreshPromise ??= refreshSession().finally(() => {
       refreshPromise = null;
     });
-    const token = await refreshPromise;
-    if (!token) {
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
-      localStorage.removeItem(REFRESH_TOKEN_KEY);
-      return Promise.reject(error);
-    }
-    request.headers.Authorization = `Bearer ${token}`;
+
+    if (!(await refreshPromise)) return Promise.reject(error);
     return apiClient(request);
   }
 );
@@ -76,14 +73,4 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
       typeof value === 'string' || (Array.isArray(value) && value.length > 0)
   );
   return Array.isArray(message) ? (message[0] ?? fallback) : (message ?? fallback);
-}
-
-export function storeTokens(tokens: { access: string; refresh: string }) {
-  localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access);
-  localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh);
-}
-
-export function clearTokens() {
-  localStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
 }

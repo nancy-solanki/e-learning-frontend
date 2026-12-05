@@ -68,51 +68,6 @@ export const courses: Course[] = [
   },
 ];
 
-export const categories = [
-  {
-    name: 'Development',
-    detail: 'Build websites, apps & software',
-    icon: '⌘',
-    color: 'from-indigo-600 to-blue-500',
-    image: 'photo-1518770660439-4636190af475',
-  },
-  {
-    name: 'Design',
-    detail: 'Create experiences people love',
-    icon: '✳',
-    color: 'from-fuchsia-600 to-violet-500',
-    image: 'photo-1545235617-9465d2a55698',
-  },
-  {
-    name: 'Business',
-    detail: 'Grow your skills and career',
-    icon: '↗',
-    color: 'from-amber-600 to-orange-400',
-    image: 'photo-1521737711867-e3b97375f902',
-  },
-  {
-    name: 'Data science',
-    detail: 'Turn data into decisions',
-    icon: '◉',
-    color: 'from-cyan-700 to-teal-400',
-    image: 'photo-1551288049-bebda4e38f71',
-  },
-  {
-    name: 'Photography',
-    detail: 'Capture a new perspective',
-    icon: '◎',
-    color: 'from-rose-600 to-pink-400',
-    image: 'photo-1452587925148-ce544e77e70d',
-  },
-  {
-    name: 'Music',
-    detail: 'Find your sound and rhythm',
-    icon: '♫',
-    color: 'from-violet-700 to-purple-400',
-    image: 'photo-1511379938547-c1f69419868d',
-  },
-];
-
 export const testimonials = [
   {
     quote:

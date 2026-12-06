@@ -45,7 +45,7 @@ export default function SiteFooter() {
           </div>
           <FooterColumn title="Explore" links={categories.map((category) => category.name)} />
           <FooterColumn
-            title="LEarnify"
+            title="Learnify"
             links={['About us', 'Careers', 'Become an instructor', 'Blog']}
           />
           <FooterColumn
@@ -54,7 +54,7 @@ export default function SiteFooter() {
           />
         </div>
         <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} LEarnify, Inc. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Learnify, Inc. All rights reserved.</span>
           <div className="flex items-center gap-5">
             <span className="inline-flex items-center gap-2">
               <svg

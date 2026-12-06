@@ -5,7 +5,7 @@ export default function Brand({ tone = 'light', compact = false }: BrandProps) {
   return (
     <a
       href="/"
-      aria-label="LEarnify home"
+      aria-label="Learnify home"
       className={`inline-flex shrink-0 items-center gap-2.5 ${isDark ? 'text-white' : 'text-slate-900'}`}
     >
       <span
@@ -23,7 +23,7 @@ export default function Brand({ tone = 'light', compact = false }: BrandProps) {
           <path d="M6 11v5c3.5 3 8.5 3 12 0v-5M22 9v6" />
         </svg>
       </span>
-      {!compact && <span className="text-xl font-extrabold tracking-tight">LEarnify</span>}
+      {!compact && <span className="text-xl font-extrabold tracking-tight">Learnify</span>}
     </a>
   );
 }

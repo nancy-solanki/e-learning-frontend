@@ -109,7 +109,7 @@ export default function SiteHeader() {
             Home
           </a>
           <a href="#teach" className="whitespace-nowrap hover:text-violet-700">
-            Teach on LEarnify
+            Teach on Learnify
           </a>
           {authenticated ? (
             <>
@@ -189,7 +189,7 @@ export default function SiteHeader() {
               </a>
             ))}
             <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="#teach">
-              Teach on LEarnify
+              Teach on Learnify
             </a>
             {authenticated ? (
               <>

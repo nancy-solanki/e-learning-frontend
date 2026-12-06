@@ -1,4 +1,5 @@
 import type { Course } from '../data/homeData';
+import { toImageUrl } from './categoryImage';
 
 export default function CourseCard({ course }: { course: Course }) {
   return (
@@ -6,7 +7,7 @@ export default function CourseCard({ course }: { course: Course }) {
       <a href="/auth/sign-up" className="block" aria-label={`Explore ${course.title}`}>
         <div className="relative aspect-[1.62/1] overflow-hidden bg-slate-100">
           <img
-            src={`https://images.unsplash.com/${course.image}?auto=format&fit=crop&w=720&q=80`}
+            src={toImageUrl(course.image)}
             alt=""
             loading="lazy"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"

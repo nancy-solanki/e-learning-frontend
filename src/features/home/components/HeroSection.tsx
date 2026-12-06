@@ -17,21 +17,6 @@ export default function HeroSection() {
             Learn from people who do the work. Build practical skills, create more possibilities,
             and move your career forward at your own pace.
           </p>
-          <form
-            action="#courses"
-            className="mt-8 flex max-w-xl overflow-hidden rounded-xl bg-white p-1.5 shadow-xl shadow-black/20"
-          >
-            <Icon name="search" className="ml-3 mt-2 h-5 w-5 shrink-0 text-slate-400" />
-            <input
-              name="q"
-              aria-label="Search courses"
-              placeholder="What do you want to learn?"
-              className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400"
-            />
-            <button className="rounded-lg bg-violet-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-600">
-              Explore
-            </button>
-          </form>
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-violet-100">
             <span className="mr-1 text-slate-300">Popular:</span>
             {['JavaScript', 'UX design', 'Python', 'Leadership', 'AI'].map((item) => (

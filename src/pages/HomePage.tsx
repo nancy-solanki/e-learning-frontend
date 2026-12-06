@@ -5,34 +5,44 @@ import CourseSection from '../features/home/components/CourseSection';
 import HeroSection from '../features/home/components/HeroSection';
 import InstructorCallout from '../features/home/components/InstructorCallout';
 import TestimonialsSection from '../features/home/components/TestimonialsSection';
-import { courses } from '../features/home/data/homeData';
+import { useHomeCourses } from '../features/home/data/courses';
+import { useAuthSession } from '../features/auth/useAuthSession';
 
 export default function HomePage() {
+  const { authenticated, loading: authLoading } = useAuthSession();
+  const { popular, bestSellers, enrolled, loading, error } = useHomeCourses(authenticated);
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <SiteHeader />
       <main>
         <HeroSection />
         <div id="courses" className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+          {authenticated && !authLoading && !loading && enrolled.length > 0 && (
+            <CourseSection
+              title="My Learning"
+              detail="Pick up where you left off in your enrolled courses."
+              items={enrolled}
+              viewAllHref="/my-learning"
+            />
+          )}
           <CourseSection
             title="Bestselling courses"
             detail="The courses learners can’t stop recommending."
-            items={courses}
+            items={bestSellers}
+            viewAllHref="/courses?is_best_seller=true"
           />
           <CourseSection
-            title="Popular in development"
-            detail="Build the skills behind your next great idea."
-            items={courses.filter((course) => course.category === 'Development')}
+            title="Popular courses"
+            detail="Explore courses learners are enjoying right now."
+            items={popular}
+            viewAllHref="/courses?popular=true"
           />
+          {loading && <p className="pb-8 text-sm text-slate-500">Loading courses…</p>}
+          {error && (
+            <p className="pb-8 text-sm text-slate-500">Courses are temporarily unavailable.</p>
+          )}
         </div>
         <CategoriesSection />
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-          <CourseSection
-            title="Top rated courses"
-            detail="Highly rated learning, across every subject."
-            items={[...courses].reverse()}
-          />
-        </div>
         <TestimonialsSection />
         <InstructorCallout />
       </main>

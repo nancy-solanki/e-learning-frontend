@@ -11,15 +11,27 @@ export type Category = {
   image?: string | { url?: string; image?: string; src?: string } | null;
 };
 
-type CategoryResponse = Category[] | { results: Category[] };
+type CategoryResponse =
+  | Category[]
+  | { results: Category[]; count?: number; next?: string | null; previous?: string | null };
 
 type CategorySnapshot = {
   categories: Category[];
   loading: boolean;
   error: boolean;
+  count: number;
+  next: string | null;
+  previous: string | null;
 };
 
-let snapshot: CategorySnapshot = { categories: [], loading: true, error: false };
+let snapshot: CategorySnapshot = {
+  categories: [],
+  loading: true,
+  error: false,
+  count: 0,
+  next: null,
+  previous: null,
+};
 let request: Promise<Category[]> | null = null;
 let lastFetchedAt = 0;
 const listeners = new Set<(value: CategorySnapshot) => void>();
@@ -31,25 +43,41 @@ function publish(value: CategorySnapshot) {
   listeners.forEach((listener) => listener(snapshot));
 }
 
-function loadCategories() {
+function loadCategories(pageUrl?: string | null) {
   if (request) return request;
   const cacheDuration = snapshot.error ? CATEGORY_ERROR_COOLDOWN_MS : CATEGORY_CACHE_MS;
-  if (lastFetchedAt && Date.now() - lastFetchedAt < cacheDuration) {
+  if (!pageUrl && lastFetchedAt && Date.now() - lastFetchedAt < cacheDuration) {
     return Promise.resolve(snapshot.categories);
   }
 
   publish({ ...snapshot, loading: true, error: false });
   request = apiClient
-    .get<CategoryResponse>(ENDPOINTS.CATEGORY.LIST)
+    .get<CategoryResponse>(pageUrl ?? ENDPOINTS.CATEGORY.LIST, {
+      ...(!pageUrl ? { params: { popular: true } } : {}),
+    })
     .then(({ data }) => {
-      const result = Array.isArray(data) ? data : data.results;
+      const result = listCategories(data);
       lastFetchedAt = Date.now();
-      publish({ categories: result, loading: false, error: false });
+      publish({
+        categories: result,
+        count: Array.isArray(data) ? result.length : (data.count ?? result.length),
+        next: Array.isArray(data) ? null : (data.next ?? null),
+        previous: Array.isArray(data) ? null : (data.previous ?? null),
+        loading: false,
+        error: false,
+      });
       return result;
     })
     .catch((error: unknown) => {
       lastFetchedAt = Date.now();
-      publish({ categories: [], loading: false, error: true });
+      publish({
+        categories: [],
+        count: 0,
+        next: null,
+        previous: null,
+        loading: false,
+        error: true,
+      });
       if (!(error instanceof Error && error.name === 'CanceledError')) {
         console.error('Unable to load course categories.', error);
       }
@@ -59,6 +87,10 @@ function loadCategories() {
       request = null;
     });
   return request;
+}
+
+function listCategories(data: CategoryResponse): Category[] {
+  return Array.isArray(data) ? data : data.results;
 }
 
 export function useCategories() {
@@ -72,5 +104,5 @@ export function useCategories() {
     };
   }, []);
 
-  return state;
+  return { ...state, goToPage: (url: string | null) => void loadCategories(url) };
 }

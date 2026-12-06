@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiClient, resetCsrfTokenCache } from '../lib/api';
 import ENDPOINTS from '../config/endpoints';
 import { useCategories } from '../features/home/data/categories';
@@ -24,8 +24,33 @@ function SearchIcon() {
 export default function SiteHeader() {
   const { authenticated } = useAuthSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [user, setUser] = useState<{
+    full_name?: string;
+    username?: string;
+    avatar?: string | { url?: string } | null;
+  }>({});
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const { categories, loading: categoriesLoading } = useCategories();
+  useEffect(() => {
+    if (!authenticated) return;
+    let active = true;
+    apiClient
+      .get<{ full_name?: string; username?: string; avatar?: string | { url?: string } | null }>(
+        ENDPOINTS.USER.ME
+      )
+      .then(({ data }) => {
+        if (active) setUser(data);
+      })
+      .catch(() => {
+        if (active) setUser({});
+      });
+    return () => {
+      active = false;
+    };
+  }, [authenticated]);
+  const avatarUrl = typeof user.avatar === 'string' ? user.avatar : user.avatar?.url;
+  const initials = (user.full_name || user.username || 'U').slice(0, 1).toUpperCase();
   const signOut = async () => {
     try {
       await apiClient.post(ENDPOINTS.AUTH.SIGN_OUT);
@@ -105,23 +130,45 @@ export default function SiteHeader() {
           className="ml-auto hidden items-center gap-5 text-sm font-medium text-slate-600 lg:flex"
           aria-label="Main navigation"
         >
-          <a href="/" className="hover:text-violet-700">
-            Home
-          </a>
           <a href="#teach" className="whitespace-nowrap hover:text-violet-700">
             Teach on Learnify
           </a>
           {authenticated ? (
             <>
-              <a href="/profile" className="hover:text-violet-700">
-                My profile
+              <a href="/my-learning" className="hover:text-violet-700">
+                My Learning
               </a>
-              <button
-                onClick={signOut}
-                className="rounded-lg bg-slate-900 px-4 py-2.5 font-semibold text-white transition hover:bg-violet-800"
-              >
-                Sign out
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label="Open account menu"
+                  aria-expanded={profileMenuOpen}
+                  onClick={() => setProfileMenuOpen((open) => !open)}
+                  className="grid size-10 place-items-center overflow-hidden rounded-full border border-slate-200 bg-violet-100 text-sm font-bold text-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-300"
+                >
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="" className="size-full object-cover" />
+                  ) : (
+                    initials
+                  )}
+                </button>
+                {profileMenuOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 text-sm text-slate-700 shadow-xl">
+                    <a
+                      href="/profile"
+                      className="block rounded-lg px-3 py-2.5 hover:bg-violet-50 hover:text-violet-700"
+                    >
+                      Profile
+                    </a>
+                    <button
+                      onClick={signOut}
+                      className="w-full rounded-lg px-3 py-2.5 text-left hover:bg-violet-50 hover:text-violet-700"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <>
@@ -154,6 +201,39 @@ export default function SiteHeader() {
             {menuOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
           </svg>
         </button>
+        {authenticated && (
+          <div className="relative lg:hidden">
+            <button
+              type="button"
+              aria-label="Open account menu"
+              aria-expanded={profileMenuOpen}
+              onClick={() => setProfileMenuOpen((open) => !open)}
+              className="grid size-10 place-items-center overflow-hidden rounded-full border border-slate-200 bg-violet-100 text-sm font-bold text-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-300"
+            >
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="size-full object-cover" />
+              ) : (
+                initials
+              )}
+            </button>
+            {profileMenuOpen && (
+              <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 text-sm text-slate-700 shadow-xl">
+                <a
+                  href="/profile"
+                  className="block rounded-lg px-3 py-2.5 hover:bg-violet-50 hover:text-violet-700"
+                >
+                  Profile
+                </a>
+                <button
+                  onClick={signOut}
+                  className="w-full rounded-lg px-3 py-2.5 text-left hover:bg-violet-50 hover:text-violet-700"
+                >
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       {menuOpen && (
         <nav
@@ -173,9 +253,6 @@ export default function SiteHeader() {
             />
           </form>
           <div className="grid gap-1 text-sm font-medium text-slate-700">
-            <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="/">
-              Home
-            </a>
             <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="#categories">
               Categories
             </a>
@@ -192,17 +269,9 @@ export default function SiteHeader() {
               Teach on Learnify
             </a>
             {authenticated ? (
-              <>
-                <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="/profile">
-                  My profile
-                </a>
-                <button
-                  onClick={signOut}
-                  className="rounded-lg px-3 py-2.5 text-left hover:bg-slate-50"
-                >
-                  Sign out
-                </button>
-              </>
+              <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="/my-learning">
+                My Learning
+              </a>
             ) : (
               <div className="mt-2 flex gap-2 border-t border-slate-100 pt-3">
                 <a

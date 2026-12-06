@@ -6,6 +6,8 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import { ActivateAccountPage, ResetPasswordPage } from './pages/auth/TokenActionPage';
 import HomePage from './pages/HomePage';
 import ProfilePage from './pages/ProfilePage';
+import CoursesPage from './pages/CoursesPage';
+import MyLearningPage from './pages/MyLearningPage';
 import { privateRoute } from './routes/middleware';
 import { useAuthSession } from './features/auth/useAuthSession';
 
@@ -50,6 +52,8 @@ export default function App() {
 
   let page: ReactNode;
   if (pathname === '/profile') page = authenticated ? <ProfilePage /> : <SignInPage />;
+  else if (pathname === '/courses') page = <CoursesPage />;
+  else if (pathname === '/my-learning') page = authenticated ? <MyLearningPage /> : <SignInPage />;
   else if (privateRoute(pathname)) page = authenticated ? <HomePage /> : <SignInPage />;
   else page = authenticated ? <HomePage /> : <SignInPage />;
   return (

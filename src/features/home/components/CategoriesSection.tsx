@@ -14,7 +14,7 @@ const categoryArt = [
 ];
 
 export default function CategoriesSection() {
-  const { categories, loading, error } = useCategories();
+  const { categories, loading, error, count, next, previous, goToPage } = useCategories();
   const sliderRef = useRef<HTMLDivElement>(null);
 
   const scrollCategories = (direction: -1 | 1) => {
@@ -71,6 +71,29 @@ export default function CategoriesSection() {
             );
           })}
         </div>
+        {!loading && count > 0 && (
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <span className="text-sm text-slate-500">{count} popular categories</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={!previous}
+                onClick={() => goToPage(previous)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={!next}
+                onClick={() => goToPage(next)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

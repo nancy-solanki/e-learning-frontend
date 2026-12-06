@@ -6,8 +6,16 @@ import ENDPOINTS from '../config/endpoints';
 import { apiClient, getApiErrorMessage } from '../lib/api';
 
 type Tab = 'profile' | 'notifications' | 'security';
-type NotificationValues = { email: boolean; public: boolean; search: boolean; activity: boolean };
+type NotificationValues = {
+  email_notifications: boolean;
+  public_profile: boolean;
+  search_engine_visibility: boolean;
+  share_learning_activity: boolean;
+  promotional_emails: boolean;
+};
+type Avatar = { id?: string; url?: string; name?: string } | string | null;
 type User = {
+  full_name?: string;
   first_name?: string;
   last_name?: string;
   username?: string;
@@ -15,7 +23,15 @@ type User = {
   language?: string;
   email?: string;
   bio?: string;
-  avatar?: string | null;
+  avatar?: Avatar;
+  email_notifications?: boolean;
+  public_profile?: boolean;
+  search_engine_visibility?: boolean;
+  share_learning_activity?: boolean;
+  promotional_emails?: boolean;
+  birth_date?: string | null;
+  gender?: string;
+  role?: string[];
 };
 type ProfileField = keyof User;
 type FieldErrors = Partial<Record<ProfileField, string>>;
@@ -85,10 +101,11 @@ export default function ProfilePage() {
   const [tab, setTab] = useState<Tab>('profile');
   const [profile, setProfile] = useState<User>({});
   const [notifications, setNotifications] = useState({
-    email: true,
-    public: false,
-    search: false,
-    activity: false,
+    email_notifications: true,
+    public_profile: false,
+    search_engine_visibility: false,
+    share_learning_activity: false,
+    promotional_emails: false,
   });
   const [passwords, setPasswords] = useState({
     old_password: '',
@@ -108,6 +125,13 @@ export default function ProfilePage() {
       .then((response) => {
         const data = response.data;
         setProfile(data);
+        setNotifications({
+          email_notifications: data.email_notifications ?? true,
+          public_profile: data.public_profile ?? false,
+          search_engine_visibility: data.search_engine_visibility ?? false,
+          share_learning_activity: data.share_learning_activity ?? false,
+          promotional_emails: data.promotional_emails ?? false,
+        });
       })
       .catch((reason: unknown) =>
         setError(getApiErrorMessage(reason, 'Unable to load your profile.'))
@@ -121,7 +145,15 @@ export default function ProfilePage() {
     setError('');
     setFieldErrors({});
     try {
-      const response = await apiClient.patch<User>(ENDPOINTS.USER.ME, profile);
+      const response = await apiClient.put<User>(ENDPOINTS.USER.ME, {
+        full_name:
+          profile.full_name ?? `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim(),
+        username: profile.username ?? '',
+        phone_number: profile.phone_number ?? '',
+        language: profile.language ?? '',
+        bio: profile.bio ?? '',
+        ...notifications,
+      });
       setProfile(response.data);
       setMessage('Your profile has been saved.');
     } catch (reason) {
@@ -131,11 +163,45 @@ export default function ProfilePage() {
     }
   };
 
+  const saveNotifications = async () => {
+    setMessage('');
+    setError('');
+    try {
+      const response = await apiClient.put<User>(ENDPOINTS.USER.ME, notifications);
+      setProfile(response.data);
+      setMessage('Notification preferences saved.');
+    } catch (reason) {
+      setError(getApiErrorMessage(reason, 'Unable to save notification preferences.'));
+    }
+  };
+
+  const uploadAvatar = async (file?: File) => {
+    if (!file) return;
+    setMessage('');
+    setError('');
+    const formData = new FormData();
+    formData.append('avatar', file);
+    try {
+      const response = await apiClient.put<User>(ENDPOINTS.USER.ME, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setProfile(response.data);
+      setAvatarFailed(false);
+      setMessage('Your profile photo has been updated.');
+    } catch (reason) {
+      setError(getApiErrorMessage(reason, 'Unable to upload your profile photo.'));
+    }
+  };
+
   const changePassword = async (event: FormEvent) => {
     event.preventDefault();
     setMessage('');
     setError('');
     setPasswordErrors({});
+    if (passwords.new_password.length < 8) {
+      setPasswordErrors({ new_password: 'Password must be at least 8 characters.' });
+      return;
+    }
     if (passwords.new_password !== passwords.confirm_password) {
       setPasswordErrors({ confirm_password: 'Passwords do not match.' });
       return;
@@ -150,7 +216,8 @@ export default function ProfilePage() {
     }
   };
 
-  const name = `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim();
+  const name = profile.full_name || `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim();
+  const avatarUrl = typeof profile.avatar === 'string' ? profile.avatar : profile.avatar?.url;
   const initials = (name || profile.username || 'U').slice(0, 2).toUpperCase();
   const tabs: { id: Tab; label: string }[] = [
     { id: 'profile', label: 'Edit Profile' },
@@ -207,9 +274,9 @@ export default function ProfilePage() {
                     <h2 className="text-lg font-bold text-[#172033]">Edit Profile</h2>
                     <p className="mt-1 text-sm text-[#7b8496]">Update your personal information.</p>
                     <div className="mt-7 flex items-center gap-4">
-                      {profile.avatar && !avatarFailed ? (
+                      {avatarUrl && !avatarFailed ? (
                         <img
-                          src={profile.avatar}
+                          src={avatarUrl}
                           alt=""
                           onError={() => setAvatarFailed(true)}
                           className="size-16 rounded-full object-cover"
@@ -222,21 +289,30 @@ export default function ProfilePage() {
                       <div>
                         <p className="text-sm font-semibold">Profile photo</p>
                         <p className="mt-1 text-xs text-[#9aa3b4]">JPG, PNG or WEBP · Max 5 MB</p>
+                        <label className="mt-2 inline-block cursor-pointer text-xs font-semibold text-[#5d2ed1]">
+                          Upload photo
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="sr-only"
+                            onChange={(event) => {
+                              void uploadAvatar(event.target.files?.[0]);
+                              event.currentTarget.value = '';
+                            }}
+                          />
+                        </label>
                       </div>
                     </div>
                     <h3 className="mt-8 text-sm font-bold">Personal information</h3>
                     <div className="mt-4 grid gap-5 sm:grid-cols-2">
                       <FieldWithError
-                        label="First name"
-                        error={fieldErrors.first_name}
-                        value={profile.first_name ?? ''}
-                        onChange={(value) => setProfile({ ...profile, first_name: value })}
-                      />
-                      <FieldWithError
-                        label="Last name"
-                        error={fieldErrors.last_name}
-                        value={profile.last_name ?? ''}
-                        onChange={(value) => setProfile({ ...profile, last_name: value })}
+                        label="Full name"
+                        error={fieldErrors.full_name}
+                        value={
+                          profile.full_name ??
+                          `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim()
+                        }
+                        onChange={(value) => setProfile({ ...profile, full_name: value })}
                       />
                       <FieldWithError
                         label="Username"
@@ -282,7 +358,7 @@ export default function ProfilePage() {
                   <NotificationPanel
                     values={notifications}
                     setValues={setNotifications}
-                    onSave={() => setMessage('Notification preferences saved.')}
+                    onSave={saveNotifications}
                   />
                 )}
                 {tab === 'security' && (
@@ -353,14 +429,23 @@ function NotificationPanel({
   onSave: () => void;
 }) {
   const items: [keyof NotificationValues, string, string][] = [
-    ['email', 'Email notifications', 'Receive important account and learning updates by email.'],
-    ['public', 'Public profile', 'Allow other users to view your public profile.'],
     [
-      'search',
+      'email_notifications',
+      'Email notifications',
+      'Receive important account and learning updates by email.',
+    ],
+    ['public_profile', 'Public profile', 'Allow other users to view your public profile.'],
+    [
+      'search_engine_visibility',
       'Search engine visibility',
       'Allow your public profile to appear in search engines.',
     ],
-    ['activity', 'Share learning activity', 'Show your learning activity to other users.'],
+    [
+      'share_learning_activity',
+      'Share learning activity',
+      'Show your learning activity to other users.',
+    ],
+    ['promotional_emails', 'Promotional emails', 'Receive occasional product news and offers.'],
   ];
   return (
     <div>
